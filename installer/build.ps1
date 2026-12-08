@@ -1,4 +1,4 @@
-# Збирає Edge Light, публікує self-contained exe і пакує його в інсталятор.
+﻿# Збирає Edge Light, публікує self-contained exe і пакує його в інсталятор.
 # Використання: powershell.exe -NoProfile -ExecutionPolicy Bypass -File installer/build.ps1
 $ErrorActionPreference = 'Stop'
 
