@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>EdgeLight.App</RootNamespace>
+    <AssemblyName>EdgeLight</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- WinForms підключений лише заради Screen; інакше він приносить конфліктні global using. -->
+    <Using Remove="System.Drawing" />
+    <Using Remove="System.Windows.Forms" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\EdgeLight.Core\EdgeLight.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Шпалери для прев'ю екрана: показуємо рамку на реальному робочому столі, а не на чорному прямокутнику -->
+    <Resource Include="Assets\wallpaper.jpg" />
+  </ItemGroup>
+
+</Project>

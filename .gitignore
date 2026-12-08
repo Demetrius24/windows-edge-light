@@ -1,0 +1,16 @@
+bin/
+obj/
+logs/
+.vs/
+*.user
+
+# build output / publishing
+dist/
+
+# Freebuff workspace data
+.freebuff/
+.tmp/
+.cloud-attachments/
+
+# local diagnostics
+*.png.tmp

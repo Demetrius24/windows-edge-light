@@ -1,0 +1,101 @@
+# Edge Light для Windows
+
+Світна рамка по краях екрана, поки в роботі камера — як Edge Light у macOS.
+Під час відеодзвінка рамка м'яко підсвічує обличчя з країв монітора, не перекриває
+кліки й не потрапляє в демонстрацію екрана.
+
+![Прев'ю рамки на робочому столі](docs/design/preview.png)
+
+## Можливості
+
+- **Автоматично під час дзвінка.** Рамка вмикається, коли камера реально стрімить.
+  Сигнал — суто камера: дзвінок із вимкненою камерою рамку не вмикає.
+- **Ширина 10–90 px з кроком 10**, температура 2000–6500 K із кольоровою шкалою,
+  інтенсивність 0–100 %.
+- **Кілька моніторів.** Список екранів із роздільністю, вибір, на яких малювати;
+  різні DPI та різні роздільності підтримуються.
+- **«Вікно» навколо курсора**, щоб бачити, що під рамкою.
+- **Не потрапляє в демонстрацію екрана.** Глядачі бачать чистий екран, а власник —
+  рамку на своєму моніторі (Windows 10 2004+).
+- **Українська та англійська** мови з перемикачем у панелі.
+- **Нічого не захоплює.** Камера не відкривається, мікрофон не слухається,
+  зображення нікуди не передається.
+
+## Вимоги
+
+- Windows 10 2004+ або Windows 11 (для приховування рамки з демонстрації екрана).
+- [.NET 8 SDK](https://dotnet.microsoft.com/download) — для збірки з коду.
+  Готовий `.exe` зібраний self-contained, окремий рантайм не потрібен.
+
+## Збірка й запуск
+
+```bash
+dotnet build src/EdgeLight.App
+dotnet run --project src/EdgeLight.App
+```
+
+Публікація одним self-contained файлом:
+
+```bash
+dotnet publish src/EdgeLight.App -c Release -r win-x64 --self-contained true \
+  -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o dist/EdgeLight
+```
+
+## Тести й діагностика
+
+```bash
+# 8 сценаріїв дебаунсу на синтетичних знімках і ручному годиннику
+dotnet run --project tests/EdgeLight.CameraSpike.Tests
+
+# CLI для перевірки детекції камери
+dotnet run --project src/EdgeLight.CameraSpike -- watch --source mf
+dotnet run --project src/EdgeLight.CameraSpike -- snapshot --source mf
+dotnet run --project src/EdgeLight.CameraSpike -- matrix
+```
+
+Офскрін-перевірки без живого екрана:
+
+```bash
+dotnet run --project src/EdgeLight.App -- --render %TEMP%\edge-light
+dotnet run --project src/EdgeLight.App -- --overlay-probe %TEMP%\edge-light-overlay.txt
+```
+
+`--render` малює PNG рамки та профілі яскравості, `--overlay-probe` перевіряє
+прямокутники оверлеїв на кожному моніторі (DPI, роздільність, виключення з захоплення).
+
+## Як визначається дзвінок
+
+- **Основне джерело — Media Foundation Sensor Activity** (`IMFSensorActivityMonitor`):
+  система сама повідомляє, який процес тримає камеру і чи він реально віддає кадри
+  (`GetStreamingState`). Камера при цьому не відкривається.
+- **Додаткове джерело** — `HKCU\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\webcam`
+  для старіших збірок Windows, де реєстр ще пише usage-мітки.
+- **Мікрофон не використовується.** WASAPI-сесії лишились тільки як діагностика
+  (`--source audio`) у spike-CLI.
+
+Деталі — у [docs/spike-camera-detection.md](docs/spike-camera-detection.md).
+
+## Структура
+
+| Шлях | Що робить |
+| --- | --- |
+| `src/EdgeLight.App` | WPF-панель, оверлей, рендер рамки |
+| `src/EdgeLight.Core` | Детекція камери, контракти й спільна логіка |
+| `src/EdgeLight.CameraSpike` | CLI для дослідження детекції (watch/snapshot/matrix) |
+| `tests/EdgeLight.CameraSpike.Tests` | Сценарії дебаунсу |
+| `docs/design` | Специфікація свічення, дизайн-система, прев'ю |
+
+## Відомі обмеження
+
+- Налаштування (ширина, температура, мова, вибір екранів) поки не зберігаються
+  між запусками.
+- Приховування рамки з демонстрації екрана працює лише на Windows 10 2004+;
+  на старіших збірках рамка лишається видимою.
+- Без камери на машині автоматичний режим ніколи не ввімкнеться.
+
+## Ліцензія
+
+[MIT](LICENSE) © 2026 Dmytro.
+
+Шпалери в прев'ю (`src/EdgeLight.App/Assets/wallpaper.jpg`) — згенероване
+зображення у стилі Windows 11, не оригінальні шпалери Microsoft.
