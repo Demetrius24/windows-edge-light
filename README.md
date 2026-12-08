@@ -32,6 +32,30 @@
 - [.NET 8 SDK](https://dotnet.microsoft.com/download) — для збірки з коду.
   Готовий `.exe` зібраний self-contained, окремий рантайм не потрібен.
 
+## Встановлення
+
+Готовий інсталятор ставить програму як звичайну Windows-програму: ярлик
+у меню «Пуск», рядок у «Програми й засоби», деінсталятор `unins000.exe`.
+Права адміністратора не потрібні — все ставиться в `%LOCALAPPDATA%\Programs\Edge Light`.
+Це навмисно: тихе оновлення підміняє exe у теці програми, а в `Program Files`
+без адміна це неможливо.
+
+1. Завантажте `EdgeLight-x.y.z-setup.exe` з
+   [релізів](https://github.com/Demetrius24/windows-edge-light/releases).
+2. Запустіть його й натисніть «Далі».
+
+Тихі оновлення працюють і для встановленої копії: програма сама замінює
+свій exe на новішу версію, інсталятор для цього не потрібен.
+
+Збірка інсталятора (потрібен [Inno Setup 6](https://jrsoftware.org/isdl.php)):
+
+```bash
+powershell -NoProfile -ExecutionPolicy Bypass -File installer/build.ps1
+```
+
+Результат — `dist/EdgeLight-<версія>-setup.exe`. Версія береться з exe,
+тобто з `src/EdgeLight.App/EdgeLight.App.csproj`.
+
 ## Збірка й запуск
 
 ```bash
