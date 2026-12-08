@@ -155,7 +155,17 @@ public partial class MainWindow : Window
 
     private void OnToggleClick(object sender, RoutedEventArgs e) => _state.IsManualOn = !_state.IsManualOn;
 
-    private void OnCloseClick(object sender, RoutedEventArgs e) => Hide();
+    private void OnCloseClick(object sender, RoutedEventArgs e) => HideToTray();
+
+    /// <summary>
+    /// Ховає панель і віддає системі сторінки, які більше не потрібні: коли вікно
+    /// згорнуте, у пам'яті має лишитися тільки рамка й детекція камери.
+    /// </summary>
+    private void HideToTray()
+    {
+        Hide();
+        _overlays.TrimMemory();
+    }
 
     /// <summary>Хрестик ховає вікно в трей, а не закриває програму.</summary>
     private void OnClosing(object? sender, CancelEventArgs e)
@@ -163,7 +173,7 @@ public partial class MainWindow : Window
         if (_exitRequested) return;
 
         e.Cancel = true;
-        Hide();
+        HideToTray();
     }
 
     /// <summary>Повний вихід: тільки з меню трею.</summary>
@@ -174,7 +184,7 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Згортання ховає панель у трей: рамка й детекція камери працюють далі.</summary>
-    private void OnMinimizeClick(object sender, RoutedEventArgs e) => Hide();
+    private void OnMinimizeClick(object sender, RoutedEventArgs e) => HideToTray();
 
     private void OnWindowMouseDown(object sender, MouseButtonEventArgs e)
     {

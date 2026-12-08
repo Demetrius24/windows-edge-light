@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -49,6 +51,15 @@ public sealed class OverlayManager : IDisposable
         bool visible,
         IReadOnlyCollection<string> enabledScreens)
     {
+        // Без дзвінка рамки немає: вікна не створюємо, кадри не малюємо і
+        // відпускаємо все, що тримали, — у треї програма має майже не займати пам'ять.
+        if (!visible)
+        {
+            SetVisible(false);
+            ReleaseRenderResources();
+            return;
+        }
+
         EnsureWindows(enabledScreens);
 
         if (_windows.Count == 0)
@@ -79,6 +90,69 @@ public sealed class OverlayManager : IDisposable
 
         SetVisible(visible);
     }
+
+    /// <summary>
+    /// Закриває оверлеї й віддає пам'ять: повноекранні layered-вікна та кадри
+    /// в роздільності монітора — найдорожче, що тримає програма.
+    /// </summary>
+    private void ReleaseRenderResources()
+    {
+        var hadWindows = _windows.Count > 0;
+        var hadFrames = _frame is not null || _frameCache.Count > 0;
+
+        if (hadWindows)
+        {
+            foreach (var window in _windows.Values)
+            {
+                window.SetFrame(null);
+                window.Close();
+            }
+
+            _windows.Clear();
+            _visible = false;
+            _lineWidth = _kelvin = -1;
+            _intensity = -1;
+        }
+
+        if (hadFrames)
+        {
+            _frameCache.Clear();
+            _frame = null;
+        }
+
+        if (!hadWindows && !hadFrames) return;
+
+        GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
+        GC.WaitForPendingFinalizers();
+        TrimWorkingSet();
+    }
+
+    /// <summary>
+    /// Обрізає робочий набір, коли вікно програми пішло в трей: без дзвінка
+    /// інтерфейс не потрібен, і система може забрати сторінки.
+    /// </summary>
+    public void TrimMemory()
+    {
+        GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
+        GC.WaitForPendingFinalizers();
+        TrimWorkingSet();
+    }
+
+    /// <summary>Віддає сторінки системі: у треї програма спить і пам'ять їй не потрібна.</summary>
+    private static void TrimWorkingSet()
+    {
+        try
+        {
+            EmptyWorkingSet(Process.GetCurrentProcess().Handle);
+        }
+        catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException)
+        {
+            // Старі Windows — просто без обрізання.
+        }
+    }
+
+    [DllImport("psapi.dll", SetLastError = true)]
+    private static extern bool EmptyWorkingSet(IntPtr process);
 
     private void SetVisible(bool visible)
     {

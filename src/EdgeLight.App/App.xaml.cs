@@ -1,5 +1,7 @@
 using System.IO;
 using System.Windows;
+using System.Windows.Interop;
+using System.Windows.Media;
 using System.Windows.Threading;
 using EdgeLight.App.Overlay;
 using EdgeLight.App.Rendering;
@@ -24,6 +26,11 @@ public partial class App : Application
             Shutdown();
             return;
         }
+
+        // Програмне малювання: інтерфейс статичний, апаратний рендер тримав
+        // десятки мегабайт текстур відеокарти — на слабких ноутбуках це найдорожча
+        // частина пам'яті програми, а швидкості тут ніде не потрібно.
+        RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
 
         var probeIndex = Array.IndexOf(e.Args, "--overlay-probe");
         if (probeIndex >= 0)

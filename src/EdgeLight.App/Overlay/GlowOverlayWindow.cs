@@ -132,7 +132,8 @@ public sealed class GlowOverlayWindow : Window
         }
     }
 
-    public void SetFrame(ImageSource frame) => _image.Source = frame;
+    /// <summary>null — кадр відпускається, пам'ять під нього звільняється.</summary>
+    public void SetFrame(ImageSource? frame) => _image.Source = frame;
 
     protected override void OnSourceInitialized(EventArgs e)
     {

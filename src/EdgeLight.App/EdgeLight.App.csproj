@@ -11,7 +11,7 @@
     <RootNamespace>EdgeLight.App</RootNamespace>
     <AssemblyName>EdgeLight</AssemblyName>
     <!-- Версія порівнюється з тегом останнього релізу для тихого оновлення -->
-    <Version>1.0.2</Version>
+    <Version>1.0.3</Version>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\EdgeLight.ico</ApplicationIcon>
   </PropertyGroup>
