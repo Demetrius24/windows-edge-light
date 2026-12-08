@@ -1,0 +1,12 @@
+<Project>
+
+  <PropertyGroup>
+    <!--
+      Репозиторій на GitHub створений у форматі SHA-256, а Microsoft.Build.Tasks.Git
+      у .NET SDK 8 ще не читає такий формат ("Unsupported repository extension
+      'objectformat'"). SourceLink нам не потрібен, тому вимикаємо запити до git.
+    -->
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+  </PropertyGroup>
+
+</Project>
