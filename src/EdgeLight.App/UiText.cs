@@ -53,6 +53,9 @@ public sealed class UiText : INotifyPropertyChanged
 
         ["ToggleOn"] = ("Увімкнути зараз", "Turn on now"),
         ["ToggleOff"] = ("Вимкнути зараз", "Turn off now"),
+
+        ["TrayOpen"] = ("Відкрити панель", "Open panel"),
+        ["TrayExit"] = ("Вихід", "Exit"),
     };
 
     private AppLanguage _language = DetectDefault();

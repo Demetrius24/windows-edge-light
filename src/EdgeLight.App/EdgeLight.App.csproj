@@ -11,6 +11,7 @@
     <RootNamespace>EdgeLight.App</RootNamespace>
     <AssemblyName>EdgeLight</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\EdgeLight.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
@@ -26,6 +27,7 @@
   <ItemGroup>
     <!-- Шпалери для прев'ю екрана: показуємо рамку на реальному робочому столі, а не на чорному прямокутнику -->
     <Resource Include="Assets\wallpaper.jpg" />
+    <Resource Include="Assets\EdgeLight.ico" />
   </ItemGroup>
 
 </Project>

@@ -20,6 +20,7 @@ public partial class MainWindow : Window
     private readonly CameraActivityMonitor _monitor;
     private readonly System.Threading.Timer _timer;
     private readonly DispatcherTimer _applyTimer;
+    private readonly TrayIcon _tray;
 
     public MainWindow()
     {
@@ -60,6 +61,8 @@ public partial class MainWindow : Window
         };
         _timer = new System.Threading.Timer(_ => Poll(), null, 250, 250);
 
+        _tray = new TrayIcon(this, _state);
+
         Loaded += (_, _) =>
         {
             // Прев'ю має той самий масштаб, що й рамка: ширина прев'ю до фізичної ширини
@@ -77,6 +80,7 @@ public partial class MainWindow : Window
         {
             SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
             _timer.Dispose();
+            _tray.Dispose();
             (_usageSource as IDisposable)?.Dispose();
             _overlays.Dispose();
         };
@@ -141,7 +145,8 @@ public partial class MainWindow : Window
 
     private void OnCloseClick(object sender, RoutedEventArgs e) => Close();
 
-    private void OnMinimizeClick(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+    /// <summary>Згортання ховає панель у трей: рамка й детекція камери працюють далі.</summary>
+    private void OnMinimizeClick(object sender, RoutedEventArgs e) => Hide();
 
     private void OnWindowMouseDown(object sender, MouseButtonEventArgs e)
     {

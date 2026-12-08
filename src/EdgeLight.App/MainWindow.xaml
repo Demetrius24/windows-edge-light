@@ -4,6 +4,7 @@
         xmlns:local="clr-namespace:EdgeLight.App"
         xmlns:r="clr-namespace:EdgeLight.App.Rendering"
         Title="Edge Light"
+        Icon="Assets/EdgeLight.ico"
         Width="660"
         SizeToContent="Height"
         WindowStyle="None"
