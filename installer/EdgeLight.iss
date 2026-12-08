@@ -48,6 +48,11 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 [Files]
 Source: "..\dist\EdgeLight\EdgeLight.exe"; DestDir: "{app}"; Flags: ignoreversion
 
+[Registry]
+; Автозапуск при входе в систему. Программа включает его сама, но запись должна
+; уходить вместе с программой: иначе в Run остаётся путь на удалённый exe.
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "EdgeLight"; ValueData: """{app}\EdgeLight.exe"" --tray"; Flags: uninsdeletevalue
+
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\EdgeLight.exe"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\EdgeLight.exe"; Tasks: desktopicon

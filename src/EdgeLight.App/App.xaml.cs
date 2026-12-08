@@ -11,6 +11,10 @@ namespace EdgeLight.App;
 
 public partial class App : Application
 {
+    // Живе стільки, скільки живе програма: якщо відпустити м'ютекс раніше,
+    // наступний запуск знову вважатиме себе першим.
+    private SingleInstance? _instance;
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
@@ -68,7 +72,41 @@ public partial class App : Application
             return;
         }
 
-        new MainWindow().Show();
+        // Другий запуск не створює другу іконку в треї: він лише показує панель
+        // того екземпляра, який уже працює, і завершується.
+        _instance = SingleInstance.TryAcquire();
+        if (_instance is null)
+        {
+            AppLog.Write("другий запуск: показав панель першого");
+            Shutdown();
+            return;
+        }
+
+        AppLog.Write($"старт {UpdateService.CurrentVersion} з {Environment.ProcessPath}");
+
+        // Автозапуск при вході в систему увімкнений завжди: перемикача немає,
+        // бо без нього програма просто не побачить дзвінок.
+        StartupRegistration.Ensure();
+
+        // Вікно може стартувати згорнутим у трей, тому програма не закривається
+        // сама, коли жодне вікно ще не показане.
+        ShutdownMode = ShutdownMode.OnExplicitShutdown;
+
+        var startHidden = e.Args.Any(arg =>
+            string.Equals(arg, "--tray", StringComparison.OrdinalIgnoreCase));
+
+        var window = new MainWindow(startHidden);
+        _instance.Listen(window.ShowPanelFromSecondInstance);
+
+        // З автозапуску вікно не показуємо: тільки трей і рамка.
+        if (!startHidden) window.Show();
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        _instance?.Dispose();
+        _instance = null;
+        base.OnExit(e);
     }
 
     /// <summary>Діагностика тихого оновлення: одна перевірка й короткий звіт у файл.</summary>

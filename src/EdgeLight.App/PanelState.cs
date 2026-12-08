@@ -75,6 +75,7 @@ public sealed class PanelState : INotifyPropertyChanged
     private bool _inCall;
     private string _activeApp = string.Empty;
     private double _previewScale = 1;
+    private IReadOnlyCollection<string>? _savedScreens;
 
     public PanelState()
     {
@@ -186,6 +187,32 @@ public sealed class PanelState : INotifyPropertyChanged
 
     public Brush StatusBrush => InCall ? GoodBrush : MutedBrush;
 
+    /// <summary>
+    /// Повертає збережені налаштування у стан. Викликається один раз на старті,
+    /// до появи панелі, тому в інтерфейсі немає кнопки «Зберегти».
+    /// </summary>
+    public void Restore(AppSettings settings)
+    {
+        // Список екранів скидаємо: перший вибір беремо зі збереженого, а не з типового «все увімкнено».
+        _savedScreens = settings.Screens;
+        Screens.Clear();
+
+        if (settings.Language == "uk") SetLanguage(AppLanguage.Ukrainian);
+        else if (settings.Language == "en") SetLanguage(AppLanguage.English);
+
+        // Значення з файлу може бути зіпсоване — тримаємо їх у межах повзунків.
+        LineWidth = Math.Clamp(settings.LineWidth, 10, 90);
+        Kelvin = Math.Clamp(settings.Kelvin, 2000, 6500);
+        Intensity = Math.Clamp(settings.Intensity, 0, 100);
+        IsAuto = settings.IsAuto;
+        IsManualOn = settings.IsManualOn;
+        RefreshScreens();
+
+        // Далі вибір живе у самому списку: новий монітор має бути ввімкнений,
+        // а не вимкнений через старий файл.
+        _savedScreens = null;
+    }
+
     /// <summary>Список моніторів; увімкнені показують рамку кожен у своїй роздільності.</summary>
     public ObservableCollection<ScreenOption> Screens { get; } = new();
 
@@ -232,10 +259,12 @@ public sealed class PanelState : INotifyPropertyChanged
             var label = Ui.Format("MonitorLabel", i + 1, screen.Bounds.Width, screen.Bounds.Height)
                         + (screen.Primary ? Ui["MonitorPrimarySuffix"] : string.Empty);
 
-            var option = new ScreenOption(screen.DeviceName, label)
-            {
-                IsOn = !previous.TryGetValue(screen.DeviceName, out var wasOn) || wasOn,
-            };
+            // Пріоритет: поточний вибір → збережений вибір → усе увімкнено.
+            var isOn = previous.TryGetValue(screen.DeviceName, out var wasOn)
+                ? wasOn
+                : _savedScreens is null || _savedScreens.Count == 0 || _savedScreens.Contains(screen.DeviceName);
+
+            var option = new ScreenOption(screen.DeviceName, label) { IsOn = isOn };
             option.PropertyChanged += OnScreenChanged;
             Screens.Add(option);
         }

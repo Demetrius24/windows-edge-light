@@ -21,13 +21,38 @@ public partial class MainWindow : Window
     private readonly CameraActivityMonitor _monitor;
     private readonly System.Threading.Timer _timer;
     private readonly DispatcherTimer _applyTimer;
+    private readonly DispatcherTimer _saveTimer;
     private readonly TrayIcon _tray;
     private readonly UpdateService _updates;
-    private bool _exitRequested;
+    private readonly bool _startHidden;
 
-    public MainWindow()
+    /// <summary>Тільки ці властивості потрапляють у файл; дзвінок і статус — ні.</summary>
+    private static readonly HashSet<string?> SavedProperties = new()
     {
+        nameof(PanelState.LineWidth),
+        nameof(PanelState.Kelvin),
+        nameof(PanelState.Intensity),
+        nameof(PanelState.IsAuto),
+        nameof(PanelState.IsManualOn),
+        nameof(PanelState.IsUkrainian),
+        nameof(PanelState.IsEnglish),
+        nameof(PanelState.Screens),
+    };
+
+    private bool _exitRequested;
+    private string? _lastPollError;
+
+    /// <param name="startHidden">
+    /// Запуск з автозапуску: вікно не показується, тільки трей і рамка.
+    /// </param>
+    public MainWindow(bool startHidden = false)
+    {
+        _startHidden = startHidden;
+
         InitializeComponent();
+
+        // Панель має відкритися з тими самими повзунками, що були вчора.
+        _state.Restore(SettingsStore.Load());
         DataContext = _state;
 
         // Суто камера: MF sensor activity (реальний стрімінг) + реєстр webcam там, де він ще пише.
@@ -57,10 +82,27 @@ public partial class MainWindow : Window
             Apply();
         };
 
-        _state.PropertyChanged += (_, _) =>
+        // Налаштування пишуться самі: пів секунди після останньої зміни.
+        // Кнопки «Зберегти» немає, тому пропустити збереження неможливо.
+        _saveTimer = new DispatcherTimer(DispatcherPriority.Background)
+        {
+            Interval = TimeSpan.FromMilliseconds(500),
+        };
+        _saveTimer.Tick += (_, _) =>
+        {
+            _saveTimer.Stop();
+            SaveSettings();
+        };
+
+        _state.PropertyChanged += (_, e) =>
         {
             _applyTimer.Stop();
             _applyTimer.Start();
+
+            if (!SavedProperties.Contains(e.PropertyName)) return;
+
+            _saveTimer.Stop();
+            _saveTimer.Start();
         };
         _timer = new System.Threading.Timer(_ => Poll(), null, 250, 250);
 
@@ -68,6 +110,9 @@ public partial class MainWindow : Window
 
         _updates = new UpdateService();
         _updates.Start();
+
+        // Запуск з автозапуску не показує вікно, тому рамка має запрацювати одразу.
+        if (_startHidden) Apply();
 
         Loaded += (_, _) =>
         {
@@ -81,32 +126,69 @@ public partial class MainWindow : Window
             // Остаточна висота відома лише після другого проходу розкладки.
             Dispatcher.BeginInvoke(DispatcherPriority.Loaded, CenterOnPrimaryScreen);
         };
+        // Вихід із системи або вимкнення Windows має закривати програму: під час
+        // завершення сеансу закриття вікна справжнє, а не «сховати в трей».
+        // Інакше фонове вікно заважає системі завершити сеанс.
+        Application.Current.SessionEnding += OnSessionEnding;
+
         SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
         Closing += OnClosing;
         Closed += (_, _) =>
         {
+            Application.Current.SessionEnding -= OnSessionEnding;
             SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
             _timer.Dispose();
             _tray.Dispose();
             (_usageSource as IDisposable)?.Dispose();
             _overlays.Dispose();
 
+            SaveSettings();
+
             // Тихе оновлення: якщо нова версія вже завантажена, підміняємо файл на виході.
             var updateDirectory = _updates.UpdateDirectory;
             _updates.Dispose();
-            UpdateService.ApplyStaged(updateDirectory);
+            if (UpdateService.ApplyStaged(updateDirectory)) AppLog.Write("оновлення: застосовано");
+
+            AppLog.Write("вихід");
+
+            // Вікно може бути жодного разу не показане (автозапуск у трей),
+            // тому закриття закриває й програму.
+            Application.Current?.Shutdown();
         };
     }
+
+    /// <summary>Другий запуск програми просить показати панель першого.</summary>
+    public void ShowPanelFromSecondInstance() =>
+        Dispatcher.BeginInvoke(DispatcherPriority.Normal, () => _tray.ShowPanel());
+
+    private void SaveSettings() => SettingsStore.Save(new AppSettings
+    {
+        LineWidth = _state.LineWidth,
+        Kelvin = _state.Kelvin,
+        Intensity = _state.Intensity,
+        IsAuto = _state.IsAuto,
+        IsManualOn = _state.IsManualOn,
+        Language = _state.Ui.Language == AppLanguage.Ukrainian ? "uk" : "en",
+        Screens = _state.EnabledScreens.ToList(),
+    });
 
     private void Poll()
     {
         try
         {
             _monitor.Tick();
+            _lastPollError = null;
         }
         catch (Exception ex)
         {
             Debug.WriteLine($"[edge-light] poll failed: {ex}");
+
+            // Опитування йде чотири рази на секунду: та сама помилка забила б журнал.
+            var message = $"{ex.GetType().Name}: {ex.Message}";
+            if (message == _lastPollError) return;
+
+            _lastPollError = message;
+            AppLog.Write("опитування камери не вдалося", ex);
         }
     }
 
@@ -115,6 +197,10 @@ public partial class MainWindow : Window
         var app = e.IsActive && e.Apps.Count > 0
             ? e.Apps[0].DisplayName.Replace(" (mic)", string.Empty)
             : string.Empty;
+
+        AppLog.Write(e.IsActive
+            ? $"камера: дзвінок ({app})"
+            : "камера: очікування");
 
         Dispatcher.BeginInvoke(() =>
         {
@@ -166,6 +252,10 @@ public partial class MainWindow : Window
         Hide();
         _overlays.TrimMemory();
     }
+
+    /// <summary>Завершення сеансу — це справжній вихід, а не «сховати в трей».</summary>
+    private void OnSessionEnding(object sender, SessionEndingCancelEventArgs e) =>
+        _exitRequested = true;
 
     /// <summary>Хрестик ховає вікно в трей, а не закриває програму.</summary>
     private void OnClosing(object? sender, CancelEventArgs e)
