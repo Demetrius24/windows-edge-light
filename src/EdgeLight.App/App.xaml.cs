@@ -36,7 +36,50 @@ public partial class App : Application
             return;
         }
 
+        var updateIndex = Array.IndexOf(e.Args, "--update-check");
+        if (updateIndex >= 0)
+        {
+            var report = updateIndex + 1 < e.Args.Length
+                ? e.Args[updateIndex + 1]
+                : Path.Combine(Path.GetTempPath(), "edge-light-update.txt");
+
+            RunUpdateCheck(report);
+            return;
+        }
+
+        var applyIndex = Array.IndexOf(e.Args, "--update-apply");
+        if (applyIndex >= 0)
+        {
+            var report = applyIndex + 1 < e.Args.Length
+                ? e.Args[applyIndex + 1]
+                : Path.Combine(Path.GetTempPath(), "edge-light-update-apply.txt");
+
+            using var updater = new UpdateService();
+            var applied = UpdateService.ApplyStaged(updater.UpdateDirectory);
+            File.WriteAllText(report, applied ? "застосовано" : "не застосовано");
+            Shutdown();
+            return;
+        }
+
         new MainWindow().Show();
+    }
+
+    /// <summary>Діагностика тихого оновлення: одна перевірка й короткий звіт у файл.</summary>
+    private void RunUpdateCheck(string reportPath)
+    {
+        using var updater = new UpdateService();
+        var result = updater.CheckAsync().GetAwaiter().GetResult();
+
+        try
+        {
+            File.WriteAllText(reportPath, $"current {UpdateService.CurrentVersion}: {result}");
+        }
+        catch (IOException)
+        {
+            // Не критично: вихід однаково завершує роботу.
+        }
+
+        Shutdown();
     }
 
     /// <summary>

@@ -20,17 +20,19 @@ public sealed class TrayIcon : IDisposable
     private readonly WinForms.ToolStripMenuItem _openItem;
     private readonly WinForms.ToolStripMenuItem _exitItem;
     private readonly Icon _image;
+    private readonly Action _exit;
 
-    public TrayIcon(Window window, PanelState state)
+    public TrayIcon(Window window, PanelState state, Action exit)
     {
         _window = window;
         _state = state;
+        _exit = exit;
 
         _openItem = new WinForms.ToolStripMenuItem();
         _exitItem = new WinForms.ToolStripMenuItem();
 
         _openItem.Click += (_, _) => ShowPanel();
-        _exitItem.Click += (_, _) => System.Windows.Application.Current.Shutdown();
+        _exitItem.Click += (_, _) => _exit();
 
         var menu = new WinForms.ContextMenuStrip();
         menu.Items.Add(_openItem);

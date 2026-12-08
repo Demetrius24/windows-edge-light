@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
@@ -21,6 +22,8 @@ public partial class MainWindow : Window
     private readonly System.Threading.Timer _timer;
     private readonly DispatcherTimer _applyTimer;
     private readonly TrayIcon _tray;
+    private readonly UpdateService _updates;
+    private bool _exitRequested;
 
     public MainWindow()
     {
@@ -61,7 +64,10 @@ public partial class MainWindow : Window
         };
         _timer = new System.Threading.Timer(_ => Poll(), null, 250, 250);
 
-        _tray = new TrayIcon(this, _state);
+        _tray = new TrayIcon(this, _state, ExitApp);
+
+        _updates = new UpdateService();
+        _updates.Start();
 
         Loaded += (_, _) =>
         {
@@ -76,6 +82,7 @@ public partial class MainWindow : Window
             Dispatcher.BeginInvoke(DispatcherPriority.Loaded, CenterOnPrimaryScreen);
         };
         SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
+        Closing += OnClosing;
         Closed += (_, _) =>
         {
             SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
@@ -83,6 +90,11 @@ public partial class MainWindow : Window
             _tray.Dispose();
             (_usageSource as IDisposable)?.Dispose();
             _overlays.Dispose();
+
+            // Тихе оновлення: якщо нова версія вже завантажена, підміняємо файл на виході.
+            var updateDirectory = _updates.UpdateDirectory;
+            _updates.Dispose();
+            UpdateService.ApplyStaged(updateDirectory);
         };
     }
 
@@ -143,7 +155,23 @@ public partial class MainWindow : Window
 
     private void OnToggleClick(object sender, RoutedEventArgs e) => _state.IsManualOn = !_state.IsManualOn;
 
-    private void OnCloseClick(object sender, RoutedEventArgs e) => Close();
+    private void OnCloseClick(object sender, RoutedEventArgs e) => Hide();
+
+    /// <summary>Хрестик ховає вікно в трей, а не закриває програму.</summary>
+    private void OnClosing(object? sender, CancelEventArgs e)
+    {
+        if (_exitRequested) return;
+
+        e.Cancel = true;
+        Hide();
+    }
+
+    /// <summary>Повний вихід: тільки з меню трею.</summary>
+    private void ExitApp()
+    {
+        _exitRequested = true;
+        Close();
+    }
 
     /// <summary>Згортання ховає панель у трей: рамка й детекція камери працюють далі.</summary>
     private void OnMinimizeClick(object sender, RoutedEventArgs e) => Hide();
