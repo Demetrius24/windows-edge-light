@@ -31,9 +31,20 @@ public partial class App : Application
             return;
         }
 
-        // Програмне малювання: інтерфейс статичний, апаратний рендер тримав
-        // десятки мегабайт текстур відеокарти — на слабких ноутбуках це найдорожча
-        // частина пам'яті програми, а швидкості тут ніде не потрібно.
+        var paintIndex = Array.IndexOf(e.Args, "--paint-probe");
+        if (paintIndex >= 0)
+        {
+            var report = paintIndex + 1 < e.Args.Length
+                ? e.Args[paintIndex + 1]
+                : Path.Combine(Path.GetTempPath(), "edge-light-paint.txt");
+
+            PaintProbe.Run(report, e.Args.Contains("--software"), e.Args.Contains("--static"));
+            return;
+        }
+
+        // Програмне малювання: апаратний рендер тримав сотні мегабайт відеопам'яті
+        // й не віддавав їх навіть після закриття вікон. Рамка тепер складається
+        // з вузьких смуг, тому перемальовування під курсором коштує мало.
         RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
 
         var probeIndex = Array.IndexOf(e.Args, "--overlay-probe");

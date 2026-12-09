@@ -1,10 +1,12 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Effects;
+using System.Windows.Media.Imaging;
 using System.Windows.Media.Media3D;
 using System.Windows.Threading;
 using EdgeLight.App.Overlay;
@@ -39,6 +41,14 @@ public partial class MainWindow : Window
         nameof(PanelState.Screens),
     };
 
+    /// <summary>Повзунки сиплють змінами на кожен піксель — їх застосовуємо з паузою.</summary>
+    private static readonly HashSet<string?> SliderProperties = new()
+    {
+        nameof(PanelState.LineWidth),
+        nameof(PanelState.Kelvin),
+        nameof(PanelState.Intensity),
+    };
+
     private bool _exitRequested;
     private string? _lastPollError;
 
@@ -50,6 +60,11 @@ public partial class MainWindow : Window
         _startHidden = startHidden;
 
         InitializeComponent();
+
+        // Тінь панелі малюємо готовим бітмапом: живий DropShadowEffect у
+        // програмному рендері перераховувався, коли над панеллю з'являлась
+        // рамка, і блокував потік на секунду.
+        Panel.SizeChanged += (_, _) => SchedulePanelShadow();
 
         // Панель має відкритися з тими самими повзунками, що були вчора.
         _state.Restore(SettingsStore.Load());
@@ -96,8 +111,18 @@ public partial class MainWindow : Window
 
         _state.PropertyChanged += (_, e) =>
         {
-            _applyTimer.Stop();
-            _applyTimer.Start();
+            // Перемикачі мають спрацьовувати одразу: пауза 120 мс, потрібна
+            // повзункам, робила кожен клік помітно повільним.
+            if (SliderProperties.Contains(e.PropertyName))
+            {
+                _applyTimer.Stop();
+                _applyTimer.Start();
+            }
+            else
+            {
+                _applyTimer.Stop();
+                Apply();
+            }
 
             if (!SavedProperties.Contains(e.PropertyName)) return;
 
@@ -160,6 +185,54 @@ public partial class MainWindow : Window
     /// <summary>Другий запуск програми просить показати панель першого.</summary>
     public void ShowPanelFromSecondInstance() =>
         Dispatcher.BeginInvoke(DispatcherPriority.Normal, () => _tray.ShowPanel());
+
+    private bool _shadowPending;
+
+    /// <summary>Перемальовує тінь один раз на розмір панелі, уже після розкладки.</summary>
+    private void SchedulePanelShadow()
+    {
+        if (_shadowPending) return;
+        _shadowPending = true;
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+        {
+            _shadowPending = false;
+            RenderPanelShadow();
+        });
+    }
+
+    private void RenderPanelShadow()
+    {
+        var width = Panel.ActualWidth;
+        var height = Panel.ActualHeight;
+        if (width < 40 || height < 40) return;
+
+        const double margin = 60;
+        const double depth = 12;
+
+        // Тінь малюємо в 1x: це розмиття, при 200 % воно й так м'яке, а бітмап
+        // виходить учетверо менший (2,5 МБ замість 10 МБ) і малюється вчетверо швидше.
+        const double scale = 1;
+        var visual = new DrawingVisual();
+        using (var dc = visual.RenderOpen())
+        {
+            dc.PushOpacity(0.45);
+            dc.DrawRoundedRectangle(Brushes.Black, null,
+                new Rect(margin, margin + depth, width, height), 24, 24);
+            dc.Pop();
+        }
+
+        visual.Effect = new BlurEffect { Radius = 22, KernelType = KernelType.Gaussian };
+
+        var watch = Stopwatch.StartNew();
+        var bitmap = new RenderTargetBitmap(
+            (int)Math.Ceiling((width + margin * 2) * scale),
+            (int)Math.Ceiling((height + margin * 2) * scale),
+            96 * scale, 96 * scale, PixelFormats.Pbgra32);
+        bitmap.Render(visual);
+        bitmap.Freeze();
+        PanelShadow.Source = bitmap;
+        OverlayTrace.Write($"panel shadow {width:0}x{height:0}: {watch.ElapsedMilliseconds}ms");
+    }
 
     private void SaveSettings() => SettingsStore.Save(new AppSettings
     {

@@ -1,9 +1,10 @@
+﻿using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
-using System.Windows.Media.Animation;
+using System.Windows.Threading;
 using WinForms = System.Windows.Forms;
 
 namespace EdgeLight.App.Overlay;
@@ -63,6 +64,10 @@ public sealed class GlowOverlayWindow : Window
     }
 
     private readonly WinForms.Screen _screen;
+
+    /// <summary>Смуга екрана, яку малює це вікно: повний екран коштував надто дорого.</summary>
+    private readonly System.Drawing.Rectangle _bounds;
+
     private readonly Image _image = new()
     {
         Stretch = Stretch.Fill,
@@ -71,12 +76,14 @@ public sealed class GlowOverlayWindow : Window
     };
 
     private HwndSource? _source;
-    private bool _fadeOutPending;
     private Point? _holePoint;
+    private bool _captureExcluded;
+    private bool _closed;
 
-    public GlowOverlayWindow(WinForms.Screen screen)
+    public GlowOverlayWindow(WinForms.Screen screen, System.Drawing.Rectangle bounds)
     {
         _screen = screen;
+        _bounds = bounds;
 
         WindowStyle = WindowStyle.None;
         AllowsTransparency = true;
@@ -95,9 +102,19 @@ public sealed class GlowOverlayWindow : Window
 
     public System.Drawing.Rectangle ScreenBounds => _screen.Bounds;
 
-    public int PixelWidth => _screen.Bounds.Width;
+    /// <summary>Частина кадру екрана, яку показує це вікно.</summary>
+    public Int32Rect CropRect => new(
+        _bounds.Left - _screen.Bounds.Left,
+        _bounds.Top - _screen.Bounds.Top,
+        _bounds.Width,
+        _bounds.Height);
 
-    public int PixelHeight => _screen.Bounds.Height;
+    /// <summary>Чи потрапляє отвір навколо курсора в межі цієї смуги.</summary>
+    public bool Hits(Point screenPoint) =>
+        screenPoint.X + HoleRadius >= _bounds.Left
+        && screenPoint.X - HoleRadius <= _bounds.Right
+        && screenPoint.Y + HoleRadius >= _bounds.Top
+        && screenPoint.Y - HoleRadius <= _bounds.Bottom;
 
     public double DpiScale => _source?.CompositionTarget?.TransformToDevice.M11 ?? 1.0;
 
@@ -127,7 +144,9 @@ public sealed class GlowOverlayWindow : Window
             var w = rect.Right - rect.Left;
             var h = rect.Bottom - rect.Top;
             return $"screen {_screen.Bounds} · window {rect.Left},{rect.Top} {w}x{h} · dpi {DpiScale:0.##}"
-                   + (w == _screen.Bounds.Width && h == _screen.Bounds.Height ? " · OK" : " · РОЗБІЖНІСТЬ")
+                   + (rect.Left == _bounds.Left && rect.Top == _bounds.Top && w == _bounds.Width && h == _bounds.Height
+                       ? " · OK"
+                       : " · РОЗБІЖНІСТЬ")
                    + (CaptureExcluded ? " · capture: приховано" : " · capture: ВИДИМО");
         }
     }
@@ -146,8 +165,6 @@ public sealed class GlowOverlayWindow : Window
 
         _source = HwndSource.FromHwnd(handle);
         _source?.AddHook(WndProc);
-
-        Reposition();
     }
 
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -156,25 +173,35 @@ public sealed class GlowOverlayWindow : Window
 
         // Свій прямокутник у фізичних пікселях важливіший за підказку системи:
         // інакше WPF масштабує вікно під DPI монітора й рамка стає маленьким квадратом.
-        Reposition();
+        ApplyBounds();
+
+        // WPF перераховує розмір вікна вже після нашої обробки зміни DPI, тому
+        // повторюємо в кінці розкладки: інакше смуга на 200%-моніторі стає вдвічі товщою.
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, ApplyBounds);
         handled = true;
         return IntPtr.Zero;
     }
 
-    /// <summary>Вікно рівно по фізичних межах монітора (без перерахунку в DIP).</summary>
+    /// <summary>Вікно рівно по фізичних межах своєї смуги.</summary>
     public void Reposition()
+    {
+        ApplyBounds();
+    }
+
+    private void ApplyBounds()
     {
         var handle = new WindowInteropHelper(this).Handle;
         if (handle == IntPtr.Zero) return;
 
-        var bounds = _screen.Bounds;
-
         // Рамку бачить лише власник екрана: у демонстрації її немає, а обличчя людини
         // все одно підсвічується локально. На Windows до 2004 виклик не спрацює й
         // рамка лишиться видимою — це краще, ніж чорний прямокутник від WDA_MONITOR.
-        _ = SetWindowDisplayAffinity(handle, WdaExcludeFromCapture);
-        SetWindowPos(handle, HwndTopmost, bounds.Left, bounds.Top, bounds.Width, bounds.Height,
+        var watch = Stopwatch.StartNew();
+        // Без SWP_SHOWWINDOW: вікно показує сам Show(), і перше встановлення
+        // прямокутника не має тягнути за собою показ шару.
+        SetWindowPos(handle, HwndTopmost, _bounds.Left, _bounds.Top, _bounds.Width, _bounds.Height,
             SwpNoActivate | SwpShowWindow);
+        OverlayTrace.Write($"bounds {_bounds.Width}x{_bounds.Height} setwindowpos={watch.ElapsedMilliseconds}ms");
     }
 
     /// <summary>
@@ -203,7 +230,10 @@ public sealed class GlowOverlayWindow : Window
         // Курсор задається в екранних координатах, а обрізання — у DIP елемента,
         // тому перераховуємо через сам елемент: це враховує і DPI, і зсув вікна.
         var local = _image.PointFromScreen(screenPoint.Value);
-        var radius = Math.Min(HoleRadius, Math.Min(_image.ActualWidth, _image.ActualHeight) / 2);
+
+        // Радіус не обрізаємо розміром смуги: смуга лише показує свою частину
+        // отвору, а обрізання робило отвір удвічі меншим, ніж до смуг.
+        const double radius = HoleRadius;
 
         var full = new RectangleGeometry(new Rect(0, 0, _image.ActualWidth, _image.ActualHeight));
         var hole = new EllipseGeometry(local, radius, radius);
@@ -214,23 +244,37 @@ public sealed class GlowOverlayWindow : Window
         _holePoint = screenPoint;
     }
 
+    /// <summary>
+    /// Показ без анімації: кожен кадр прозорості — це нова поверхня шару, і
+    /// плавне згасання коштувало сотні мілісекунд саме в момент перемикача.
+    /// </summary>
     public void ShowOverlay()
     {
-        if (!IsVisible)
+        // Вікно могло закритися, поки показ стояв у черзі диспетчера:
+        // Show() на закритому вікні кидає виняток і спиняє решту смуг.
+        if (_closed || IsVisible) return;
+
+        var watch = Stopwatch.StartNew();
+        // Спершу невидиме вікно, потім точний прямокутник і показ: так перший
+        // SetWindowPos на лівій смузі не блокує потік на секунду.
+        Opacity = 0;
+        Show();
+        var showMs = watch.ElapsedMilliseconds;
+        watch.Restart();
+        Reposition();
+        Opacity = 1;
+
+        // Виключення з запису ставимо після першого показу: на щойно створеному
+        // вікні цей виклик змушував DWM перебудовувати поверхню й блокував потік.
+        if (!_captureExcluded)
         {
-            _fadeOutPending = false;
-            Opacity = 1;
-            Show();
-            Reposition();
-            BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(180)));
-            return;
+            var handle = new WindowInteropHelper(this).Handle;
+            _captureExcluded = handle != IntPtr.Zero
+                               && SetWindowDisplayAffinity(handle, WdaExcludeFromCapture);
         }
 
-        if (_fadeOutPending)
-        {
-            _fadeOutPending = false;
-            BeginAnimation(OpacityProperty, new DoubleAnimation(Opacity, 1, TimeSpan.FromMilliseconds(120)));
-        }
+        OverlayTrace.Write($"show {_bounds.Width}x{_bounds.Height} show={showMs}ms "
+                           + $"reposition={watch.ElapsedMilliseconds}ms capture={_captureExcluded}");
     }
 
     public void HideOverlay()
@@ -238,21 +282,12 @@ public sealed class GlowOverlayWindow : Window
         if (!IsVisible) return;
 
         SetHole(null);
-        _fadeOutPending = true;
-        var fade = new DoubleAnimation(Opacity, 0, TimeSpan.FromMilliseconds(180));
-        fade.Completed += (_, _) =>
-        {
-            if (!_fadeOutPending) return;
-            _fadeOutPending = false;
-            BeginAnimation(OpacityProperty, null);
-            Opacity = 1;
-            Hide();
-        };
-        BeginAnimation(OpacityProperty, fade);
+        Hide();
     }
 
     protected override void OnClosed(EventArgs e)
     {
+        _closed = true;
         _source?.RemoveHook(WndProc);
         _source = null;
         base.OnClosed(e);
