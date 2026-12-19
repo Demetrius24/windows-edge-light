@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Edge Light для Windows — світна рамка екрана під час відеодзвінків</title>
+<meta name="description" content="Edge Light — світна рамка по краях екрана, поки працює камера. Безкоштовна програма для Windows 10/11.">
+<meta property="og:title" content="Edge Light для Windows">
+<meta property="og:description" content="Світна рамка по краях екрана, поки в роботі камера — як Edge Light у macOS.">
+<meta property="og:image" content="og.png">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a0c10'/%3E%3Crect x='4' y='4' width='24' height='24' rx='5' fill='none' stroke='%23ffc08a' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true"></span>Edge Light</a>
+    <nav class="top" aria-label="Main">
+      <a href="#features" data-i18n="navFeatures">Можливості</a>
+      <a href="#how" data-i18n="navHow">Як це працює</a>
+      <a href="#requirements" data-i18n="navReq">Вимоги</a>
+      <a href="https://github.com/Demetrius24/windows-edge-light" rel="noopener">GitHub</a>
+      <div class="lang" role="group" aria-label="Language">
+        <button type="button" data-lang="uk" aria-pressed="true">УКР</button>
+        <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+  <section class="hero">
+    <div class="wrap">
+      <div>
+        <p class="eyebrow" data-i18n="eyebrow">EDGE LIGHT ДЛЯ WINDOWS</p>
+        <h1 data-i18n="h1">Світна рамка по краях екрана, поки в роботі камера</h1>
+        <p class="lead" data-i18n="lead">Під час відеодзвінка рамка м'яко підсвічує обличчя з країв монітора. Вона не перекриває кліки й не потрапляє в демонстрацію екрана.</p>
+
+        <div class="cta-row">
+          <a id="download" class="btn btn-primary" href="https://github.com/Demetrius24/windows-edge-light/releases/latest" rel="noopener">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M4 19h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span id="cta-label">Завантажити для Windows</span>
+          </a>
+          <a class="btn btn-ghost" href="https://github.com/Demetrius24/windows-edge-light/releases" rel="noopener" data-i18n="allReleases">Усі релізи</a>
+        </div>
+        <p id="release-meta" class="release-meta" aria-live="polite">Шукаю останню версію…</p>
+        <p class="platform-note" data-i18n="platformNote">Безкоштовно · Windows 10 2004+ і Windows 11 · Права адміністратора не потрібні</p>
+      </div>
+
+      <div>
+        <div class="screen">
+          <img src="hero.png" width="1168" height="783" alt="Edge Light: тепла світна рамка навколо робочого столу Windows">
+        </div>
+        <p class="screen-caption" data-i18n="caption">Рамка 10 px, 4300 K, 65 %. Глядачі в демонстрації екрана бачать чистий екран.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="wrap">
+      <h2 data-i18n="featuresH">Чому Edge Light</h2>
+      <p class="section-sub" data-i18n="featuresSub">Програма повторює Edge Light з macOS для Windows: працює сама, тихо живе в треї й не заважає дзвінку.</p>
+      <div class="cards">
+        <article class="card">
+          <div class="ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4 7h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Zm15 2 3-2v10l-3-2" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg></div>
+          <h3 data-i18n="f1H">Автоматично під час дзвінка</h3>
+          <p data-i18n="f1P">Рамка вмикається, коли камера реально стрімить. Дзвінок із вимкненою камерою її не вмикає.</p>
+        </article>
+        <article class="card">
+          <div class="ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3M1 14h6m2-6h6m2 8h6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></div>
+          <h3 data-i18n="f2H">Своя ширина й температура</h3>
+          <p data-i18n="f2P">Ширина 10–90 px, температура 2000–6500 K, інтенсивність 0–100 %. Зміни видно одразу.</p>
+        </article>
+        <article class="card">
+          <div class="ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="2" y="4" width="14" height="11" rx="2" stroke="currentColor" stroke-width="1.9"/><rect x="18" y="8" width="4" height="9" rx="1" stroke="currentColor" stroke-width="1.9"/><path d="M6 19h6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></div>
+          <h3 data-i18n="f3H">Кілька моніторів</h3>
+          <p data-i18n="f3P">Список екранів із роздільністю й вибір, на яких малювати. Різні DPI підтримуються.</p>
+        </article>
+        <article class="card">
+          <div class="ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6Z" stroke="currentColor" stroke-width="1.9"/><circle cx="12" cy="12" r="2.5" stroke="currentColor" stroke-width="1.9"/></svg></div>
+          <h3 data-i18n="f4H">Не видно в демонстрації</h3>
+          <p data-i18n="f4P">Глядачі бачать чистий екран, а власник — рамку на своєму моніторі. Windows 10 2004+.</p>
+        </article>
+        <article class="card">
+          <div class="ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="1.9"/></svg></div>
+          <h3 data-i18n="f5H">Тихі оновлення</h3>
+          <p data-i18n="f5P">Програма сама перевіряє релізи на GitHub і замінює свій файл на новішу версію при виході.</p>
+        </article>
+        <article class="card">
+          <div class="ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 3 5 6v5c0 4.4 3 8.4 7 10 4-1.6 7-5.6 7-10V6l-7-3Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="m9 12 2.2 2.2L15.5 10" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <h3 data-i18n="f6H">Нічого не захоплює</h3>
+          <p data-i18n="f6P">Камера не відкривається, мікрофон не слухається, зображення нікуди не передається.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="how">
+    <div class="wrap">
+      <h2 data-i18n="howH">Як почати</h2>
+      <p class="section-sub" data-i18n="howSub">Три кроки. Кнопка вище завжди веде на останню версію з GitHub Releases — новий реліз зʼявляється на сторінці сам.</p>
+      <div class="steps">
+        <div class="step">
+          <h3 data-i18n="s1H">Завантажте інсталятор</h3>
+          <p data-i18n="s1P">Натисніть кнопку завантаження. Сторінка сама візьме найновіший файл setup.exe з GitHub.</p>
+        </div>
+        <div class="step">
+          <h3 data-i18n="s2H">Запустіть і натисніть «Далі»</h3>
+          <p data-i18n="s2P">Права адміністратора не потрібні. Програма ставиться в теку користувача й додає ярлик у «Пуск».</p>
+        </div>
+        <div class="step">
+          <h3 data-i18n="s3H">Увімкніть камеру в дзвінку</h3>
+          <p data-i18n="s3P">Рамка зʼявиться сама. Програма живе в треї й вмикається при вході в систему.</p>
+        </div>
+      </div>
+      <div class="note">
+        <strong data-i18n="updateH">Оновлення без ручної роботи.</strong>
+        <span data-i18n="updateP">Кожна нова версія виходить як GitHub Release з файлом setup.exe. Ця сторінка читає GitHub API при кожному відкритті, тому кнопка завжди вказує на останній реліз. Уже встановлена програма теж оновлюється сама.</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="requirements">
+    <div class="wrap">
+      <h2 data-i18n="reqH">Вимоги й безпека</h2>
+      <div class="reqs">
+        <div class="card">
+          <h3 data-i18n="req1H">Система</h3>
+          <ul>
+            <li data-i18n="req1a">Windows 10 2004+ або Windows 11</li>
+            <li data-i18n="req1b">Окремий .NET не потрібен: exe зібраний self-contained</li>
+            <li data-i18n="req1c">Права адміністратора не потрібні</li>
+            <li data-i18n="req1d">Для автоматичного режиму потрібна камера</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3 data-i18n="req2H">Дані</h3>
+          <ul>
+            <li data-i18n="req2a">Камера й мікрофон не відкриваються</li>
+            <li data-i18n="req2b">Налаштування зберігаються лише на компʼютері</li>
+            <li data-i18n="req2c">Мова інтерфейсу: українська та англійська</li>
+            <li><a href="https://github.com/Demetrius24/windows-edge-light" rel="noopener" data-i18n="req2d">Код відкритий, ліцензія MIT</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <span>© 2026 Dmytro · Edge Light · MIT</span>
+    <span><a href="https://github.com/Demetrius24/windows-edge-light" rel="noopener">github.com/Demetrius24/windows-edge-light</a></span>
+  </div>
+</footer>
+
+<script src="site.js"></script>
+</body>
+</html>
